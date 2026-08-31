@@ -1,0 +1,8 @@
+{
+  "type": "plugin",
+  "domain": "download_helper",
+  "name": "Download Helper",
+  "description": "Download any track/album/playlist/artist from Music Assistant to your browser. Add items to a 'Download Request' playlist and get a ready-to-click download link.",
+  "codeowners": ["bluscream"],
+  "requirements": []
+}
