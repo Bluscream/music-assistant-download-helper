@@ -30,24 +30,38 @@ async def serve_download(plugin: DownloadHelperPlugin, request: web.Request) -> 
         plugin._store.pop(token, None)
         return web.Response(status=410, text="Download link has expired.")
 
+    import os
+    file_path = slot.get("file_path")
     filename = slot["filename"]
-    data: bytes = slot["data"]
-    content_type: str = slot["content_type"]
+    content_type = slot["content_type"]
 
-    # Self-destruct after first successful download
+    # Self-destruct slot entry
     plugin._store.pop(token, None)
-    LOGGER.info("Serving download: %s (%d bytes) — link consumed.", filename, len(data))
+
+    if not file_path or not os.path.exists(file_path):
+        return web.Response(status=404, text="Download file not found on disk.")
+
+    LOGGER.info("Serving download: %s from %s — link consumed.", filename, file_path)
 
     encoded_filename = urllib.parse.quote(filename)
-    return web.Response(
-        body=data,
-        content_type=content_type,
-        headers={
-            "Content-Disposition": (
-                f'attachment; filename="{filename}"; '
-                f"filename*=UTF-8''{encoded_filename}"
-            ),
-            "Content-Length": str(len(data)),
-            "Cache-Control": "no-store",
-        },
-    )
+    headers = {
+        "Content-Disposition": (
+            f'attachment; filename="{filename}"; '
+            f"filename*=UTF-8''{encoded_filename}"
+        ),
+        "Cache-Control": "no-store",
+    }
+
+    resp = web.FileResponse(file_path, headers=headers)
+    resp.content_type = content_type
+
+    # Delete temp file after delay
+    def _cleanup():
+        try:
+            if os.path.exists(file_path):
+                os.remove(file_path)
+        except Exception:
+            pass
+
+    plugin.mass.loop.call_later(60, _cleanup)
+    return resp

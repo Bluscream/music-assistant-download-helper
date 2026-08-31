@@ -196,19 +196,34 @@ class DownloadHelperPlugin(PluginProvider):
                     self.logger.warning("Could not remove tracks from request playlist: %s", exc)
 
     async def _cleanup_expired(self) -> None:
-        """Remove all expired slots (scheduled hourly)."""
+        """Remove all expired slots and delete temporary files (scheduled hourly)."""
+        import os
         now = time.monotonic()
         expired = [t for t, s in self._store.items() if now > s["expires_at"]]
         for token in expired:
-            self._store.pop(token, None)
+            slot = self._store.pop(token, None)
+            if slot and "file_path" in slot:
+                try:
+                    if os.path.exists(slot["file_path"]):
+                        os.remove(slot["file_path"])
+                except Exception:
+                    pass
         if expired:
             self.logger.info("Cleaned up %d expired download slot(s).", len(expired))
 
     def _expire_token(self, token: str) -> None:
         """Synchronous TTL expiry callback (called via call_later)."""
+        import os
         if token in self._store:
-            filename = self._store[token].get("filename", token)
-            self._store.pop(token, None)
+            slot = self._store.pop(token, {})
+            filename = slot.get("filename", token)
+            file_path = slot.get("file_path")
+            if file_path:
+                try:
+                    if os.path.exists(file_path):
+                        os.remove(file_path)
+                except Exception:
+                    pass
             self.logger.info("Download link expired: %s", filename)
 
     @api_command("plugin/download_helper/prepare")

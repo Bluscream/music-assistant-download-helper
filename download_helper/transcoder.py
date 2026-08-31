@@ -76,25 +76,34 @@ async def prepare_track_download(
         channels=2,
     )
 
-    LOGGER.info("Transcoding: %s", filename)
-    chunks: list[bytes] = []
-    async for chunk in get_ffmpeg_stream(
-        audio_input=audio_stream,
-        input_format=pcm_format,
-        output_format=out_format,
-    ):
-        chunks.append(chunk)
-    data = b"".join(chunks)
-    LOGGER.info("Transcoded %s — %.1f MB", filename, len(data) / 1_048_576)
+    import os
+    cache_dir = "/tmp/download_helper_cache"
+    os.makedirs(cache_dir, exist_ok=True)
 
     token = secrets.token_urlsafe(16)
+    temp_file_path = os.path.join(cache_dir, f"{token}_{clean_filename(filename)}")
+
+    LOGGER.info("Transcoding to disk: %s", filename)
+    file_size = 0
+    with open(temp_file_path, "wb") as f:
+        async for chunk in get_ffmpeg_stream(
+            audio_input=audio_stream,
+            input_format=pcm_format,
+            output_format=out_format,
+        ):
+            f.write(chunk)
+            file_size += len(chunk)
+
+    LOGGER.info("Transcoded %s — %.1f MB", filename, file_size / 1_048_576)
+
     ttl_minutes = int(plugin.config.get_value(CONF_LINK_TTL_MINUTES, 60))
     expires_at = time.monotonic() + ttl_minutes * 60
 
     route_path = f"/download_helper/{token}/{urllib.parse.quote(filename)}"
     plugin._store[token] = {
         "filename": filename,
-        "data": data,
+        "file_path": temp_file_path,
+        "file_size": file_size,
         "expires_at": expires_at,
         "content_type": "audio/mpeg" if file_ext == "mp3" else "audio/flac",
     }
