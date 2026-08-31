@@ -6,12 +6,12 @@ import logging
 import secrets
 import time
 import urllib.parse
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
+from music_assistant.helpers.ffmpeg import get_ffmpeg_stream
 from music_assistant_models.enums import ContentType, MediaType
 from music_assistant_models.errors import MediaNotFoundError
 from music_assistant_models.media_items import AudioFormat
-from music_assistant.helpers.ffmpeg import get_ffmpeg_stream
 
 from .config import CONF_LINK_TTL_MINUTES, CONF_TARGET_FORMAT
 

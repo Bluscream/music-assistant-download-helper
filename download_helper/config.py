@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from music_assistant_models.config_entries import ConfigEntry, ConfigEntryType, ConfigValueOption
+from music_assistant_models.config_entries import (
+    ConfigEntry,
+    ConfigEntryType,
+    ConfigValueOption,
+)
 
 if TYPE_CHECKING:
-    from music_assistant_models.config_entries import ConfigValueType
     from music_assistant.mass import MusicAssistant
+    from music_assistant_models.config_entries import ConfigValueType
 
 CONF_REQUEST_PLAYLIST = "request_playlist"
 CONF_TARGET_FORMAT = "target_format"

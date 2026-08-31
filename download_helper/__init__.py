@@ -9,28 +9,27 @@ from __future__ import annotations
 
 import asyncio
 import time
-import urllib.parse
 from typing import TYPE_CHECKING, Any
 
-from aiohttp import web
-
-from music_assistant_models.enums import EventType
 from music_assistant.helpers.api import api_command
 from music_assistant.models.plugin import PluginProvider
+from music_assistant_models.enums import EventType
 
 from .config import (
     CONF_REMOVE_AFTER_PREPARE,
     CONF_REQUEST_PLAYLIST,
-    get_config_entries,
+)
+from .config import (
+    get_config_entries as get_config_entries,
 )
 from .routes import serve_download
 from .transcoder import prepare_track_download
 
 if TYPE_CHECKING:
-    from music_assistant_models.config_entries import ProviderConfig
-    from music_assistant_models.provider import ProviderManifest
     from music_assistant.mass import MusicAssistant
     from music_assistant.models import ProviderInstanceType
+    from music_assistant_models.config_entries import ProviderConfig
+    from music_assistant_models.provider import ProviderManifest
 
 SUPPORTED_FEATURES = set()
 
