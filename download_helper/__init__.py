@@ -150,11 +150,10 @@ class DownloadHelperPlugin(PluginProvider):
             return
 
         async with self._prepare_lock:
-            tracks = [
-                track async for track in self.mass.music.playlists.tracks(
-                    str(db_playlist_id), "library", force_refresh=True
-                )
-            ]
+            # limit 0 returns the whole playlist, the default is the first 500 items
+            tracks = await self.mass.music.playlists.tracks(
+                str(db_playlist_id), "library", force_refresh=True, limit=0
+            )
 
             if not tracks:
                 return
@@ -185,8 +184,12 @@ class DownloadHelperPlugin(PluginProvider):
 
             if positions_to_remove and self.config.get_value(CONF_REMOVE_AFTER_PREPARE, True):
                 try:
-                    await self.mass.music.playlists._handle_remove_playlist_tracks(
-                        db_playlist_id, tuple(positions_to_remove)
+                    # Without a user, as Music Assistant's own tasks do. The handler replaces
+                    # the current user in its context, hence a task (and context) of its own.
+                    await asyncio.create_task(
+                        self.mass.music.playlists._handle_remove_playlist_tracks(
+                            db_playlist_id, tuple(positions_to_remove), None
+                        )
                     )
                     self.logger.info(
                         "Removed %d track(s) from Download Request playlist.",
